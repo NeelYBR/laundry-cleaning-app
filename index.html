@@ -28,7 +28,7 @@ main{padding-bottom:70px}
 #note{padding-block:10px;font-size:15px}
 @media(max-width:760px){nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--band);padding:5px 2px}nav button{flex:1;padding:6px 0;font-size:13px;min-height:48px}main{padding-bottom:120px}}
 </style>
-<header><div class="w"><div id="bn">Laundry and cleaning</div><nav id="nav" aria-label="Sections"></nav><claude-share style="--claude-color:#fff;--claude-background:transparent"></claude-share></div></header>
+<header><div class="w"><div id="bn">Laundry and cleaning</div><span id="sync" role="status" hidden style="font-size:13px;color:#dbe4ff"></span><nav id="nav" aria-label="Sections"></nav><claude-share style="--claude-color:#fff;--claude-background:transparent"></claude-share></div></header>
 <div id="note" class="w hot" role="status" hidden></div>
 <style>
 section{padding-top:28px}.head{margin-bottom:14px}
@@ -70,21 +70,58 @@ const dol=c=>c==null?'':(c/100).toFixed(2);
 const S={customers:[],prices:[],jobs:[],quotes:[],invoices:[],expenses:[]};
 const KS=Object.keys(S);let biz={},db=null,dls=null,ready=false,got={},canWrite=true;
 const LOCAL=!window.claude?.use;
+// Records live in this browser and, once connected, in a private GitHub repository.
+// Every record carries the time it last changed; when two devices differ, the newest wins.
 function browserStore(){
- const M=new Map(),L=new Set(),bc='BroadcastChannel'in window?new BroadcastChannel('laundry-app'):null;
- const open=new Promise((ok,no)=>{const q=indexedDB.open('laundry-app',1);q.onupgradeneeded=()=>q.result.createObjectStore('docs');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
- const load=async()=>{const d=await open;await new Promise((ok,no)=>{const t=d.transaction('docs'),c=t.objectStore('docs').openCursor();M.clear();c.onsuccess=()=>{const x=c.result;if(x){M.set(x.key,x.value);x.continue()}};t.oncomplete=ok;t.onerror=()=>no(t.error)})};
+ const M=new Map(),T=new Map(),L=new Set(),bc='BroadcastChannel'in window?new BroadcastChannel('laundry-app'):null,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const base=(n,st)=>new Promise((ok,no)=>{const q=indexedDB.open(n,1);q.onupgradeneeded=()=>q.result.createObjectStore(st);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+ const docs=base('laundry-app','docs'),times=base('laundry-sync','times');
+ const all=async(b,st)=>{const d=await b;return new Promise((ok,no)=>{const m=new Map(),t=d.transaction(st),c=t.objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){m.set(x.key,x.value);x.continue()}};t.oncomplete=()=>ok(m);t.onerror=()=>no(t.error)})};
+ const load=async()=>{const[a,b]=await Promise.all([all(docs,'docs'),all(times,'times')]);M.clear();T.clear();for(const[k,v]of a)M.set(k,v);for(const[k,v]of b)T.set(k,v);for(const[k,v]of M)if(!T.has(k))T.set(k,v.edited?2:1)};
  const ready=load();ready.catch(()=>{});navigator.storage?.persist?.().catch(()=>{});
  let due=0;const fire=()=>{if(!due)due=setTimeout(()=>{due=0;L.forEach(f=>f())},15)};
  if(bc)bc.onmessage=()=>load().then(fire).catch(()=>{});
- const write=async(p,v)=>{await ready;const d=await open;await new Promise((ok,no)=>{const t=d.transaction('docs','readwrite'),o=t.objectStore('docs');v===undefined?o.delete(p):o.put(v,p);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error?.name==='QuotaExceededError'?{code:'quota_exceeded'}:{say:'This browser couldn’t save that. Check it isn’t in private mode and has free space.'})});v===undefined?M.delete(p):M.set(p,v);bc?.postMessage(1);fire()};
+ const keep=async(b,st,items)=>{const d=await b;await new Promise((ok,no)=>{const t=d.transaction(st,'readwrite'),o=t.objectStore(st);for(const[k,v]of items)v===undefined?o.delete(k):o.put(v,k);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error?.name==='QuotaExceededError'?{code:'quota_exceeded'}:{say:'This browser couldn’t save that. Check it isn’t in private mode and has free space.'})})};
+ const put=async items=>{await keep(docs,'docs',items.map(([p,t,v])=>[p,v]));await keep(times,'times',items.map(([p,t])=>[p,t]));for(const[p,t,v]of items){v===undefined?M.delete(p):M.set(p,v);T.set(p,t)}bc?.postMessage(1);fire()};
+ const write=async(p,v)=>{await ready;await put([[p,Math.max(Date.now(),(T.get(p)||0)+1),v]]);soon()};
+
+ /* GitHub */
+ let cfg=null,state={s:'off'},tm=0,chain=Promise.resolve();const SH={},RT={},W=new Set();
+ try{cfg=JSON.parse(localStorage.getItem('laundry-github'))}catch{}
+ const set=(s,m)=>{state={s,m,at:s==='ok'?Date.now():state.at};W.forEach(f=>f(state))};
+ const api=async(path,o={},raw)=>{let x;try{x=await fetch('https://api.github.com/repos/'+cfg.repo+path,{...o,cache:'no-store',headers:{Authorization:'Bearer '+cfg.key,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}})}catch{throw{net:1,say:'No internet. Changes are safe in this browser and will be sent when you’re back online.'}}
+  if(x.ok)return raw?x.text():x.json();if(x.status===401)throw{st:401,say:'GitHub says the key is wrong or has expired. Make a new one and connect again.'};
+  if(x.status===403||x.status===429)throw{st:x.status,say:o.method?'GitHub wouldn’t save. Check the key has Contents set to Read and write.':'GitHub wouldn’t open the records. It may be busy, or the key may not allow it.'};throw{st:x.status,say:'GitHub couldn’t find the records repository. Check its name, and that the key includes it.'}};
+ const b64=t=>{const u=new TextEncoder().encode(t);let z='';for(let i=0;i<u.length;i+=32768)z+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(z)};
+ const group=p=>p.split('/')[0];
+ const pull=async()=>{let F;try{F=await api('/contents/records')}catch(e){if(e.st!==404)throw e;await api('');F=[]}
+  for(const f of F){if(!/^[a-z]+\.json$/.test(f.name)||SH[f.name]===f.sha)continue;const j=JSON.parse(await api('/git/blobs/'+f.sha,{},1)),n=f.name.slice(0,-5),R=new Map(),up=[];
+   for(const[p,[t,v]]of Object.entries(j)){if(group(p)!==n)continue;R.set(p,t);const h=T.get(p)||0;if(t>h||(t===h&&t<3&&v))up.push([p,t,v??undefined])}
+   if(up.length)await put(up);RT[n]=R;SH[f.name]=f.sha}};
+ const dirty=()=>{const g=new Set();for(const[p,t]of T)if(t>(RT[group(p)]?.get(p)||0))g.add(group(p));return[...g]};
+ const cycle=async()=>{await ready;if(!cfg)return;try{if(state.s!=='ok')set('busy');for(let n=0;;n++){await pull();const D=dirty();if(!D.length)break;set('busy');try{for(const g of D){const o={},R=new Map();for(const[p,t]of T)if(group(p)===g){o[p]=[t,M.get(p)??null];R.set(p,t)}
+     const x=await api('/contents/records/'+g+'.json',{method:'PUT',body:JSON.stringify({message:'Update '+g,content:b64(JSON.stringify(o)),...(SH[g+'.json']?{sha:SH[g+'.json']}:{})})});SH[g+'.json']=x.content.sha;RT[g]=R}}catch(e){if((e.st!==409&&e.st!==422)||n>5)throw e;for(const k in SH)delete SH[k];await wait(400+Math.random()*900)}}
+   set('ok')}catch(e){if(!e?.say)console.error(e);set('bad',e?.say||'Couldn’t reach GitHub. It will try again.');throw e}};
+ const sync=()=>chain=chain.catch(()=>{}).then(cycle);
+ const soon=()=>{if(!cfg)return;set('busy');clearTimeout(tm);tm=setTimeout(()=>sync().catch(()=>{}),1200)};
+ const tick=()=>{if(cfg&&!document.hidden)sync().catch(()=>{})};
+ setInterval(tick,30000);addEventListener('online',tick);document.addEventListener('visibilitychange',tick);
+ addEventListener('beforeunload',e=>{if(cfg&&dirty().length)e.preventDefault()});if(cfg)setTimeout(tick,50);
+ const hub={get on(){return!!cfg},get repo(){return cfg?.repo},get state(){return state},watch:f=>{W.add(f);f(state)},
+  async connect(repo,key){const old=cfg;cfg={repo,key};for(const k in SH)delete SH[k];for(const k in RT)delete RT[k];try{const j=await api('');if(j.private!==true)throw{say:'That repository is public, so anyone could read your clients. Use a private one.'};await sync();localStorage.setItem('laundry-github',JSON.stringify(cfg))}catch(e){cfg=old;set(old?'bad':'off',e?.say);throw e?.say?e:{say:'Couldn’t connect to GitHub. Try again.'}}},
+  leave(){cfg=null;try{localStorage.removeItem('laundry-github')}catch{}set('off')}};
+
  const snap=p=>({id:p.split('/').pop(),exists:M.has(p),data:()=>M.get(p),metadata:{fromCache:false}});
  const on=(get,f,bad)=>{const g=()=>f(get());ready.then(()=>{L.add(g);g()},()=>bad?.({code:'unavailable'}));return()=>L.delete(g)};
  const doc=p=>({id:p.split('/').pop(),path:p,get:async()=>{await ready;return snap(p)},set:d=>write(p,JSON.parse(JSON.stringify(d))),update:async d=>{await ready;if(!M.has(p))throw{say:'Someone deleted this record.'};return write(p,{...M.get(p),...JSON.parse(JSON.stringify(d))})},delete:()=>write(p),acquire:async()=>({acquired:true}),onSnapshot:(f,b)=>on(()=>snap(p),f,b)});
  const id=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(x=>x.toString(36).padStart(2,'0')).join('');
- const store={doc,collection:c=>({doc:i=>doc(c+'/'+(i||id())),onSnapshot:(f,b)=>on(()=>({docs:[...M.keys()].filter(p=>p.startsWith(c+'/')).sort().map(snap),metadata:{fromCache:false}}),f,b)})};
+ const store={hub,fresh:async()=>{if(cfg)try{await sync()}catch(e){throw{say:'New quotes and invoices need the latest numbers from GitHub. '+(e?.say||'Try again.')}}},doc,collection:c=>({doc:i=>doc(c+'/'+(i||id())),onSnapshot:(f,b)=>on(()=>({docs:[...M.keys()].filter(p=>p.startsWith(c+'/')).sort().map(snap),metadata:{fromCache:false}}),f,b)})};
  const files={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
  return{use:async k=>k==='db'?store:k==='downloads'?files:null}}
+let ghk='';const owner=location.hostname.split('.')[0];
+const HS={busy:'Saving to GitHub…',ok:'Saved to GitHub',bad:'Not saved to GitHub yet'};
+const keyUrl='https://github.com/settings/personal-access-tokens/new?name=Laundry+app&description=Lets+the+laundry+website+save+records&contents=write&expires_in=366&target_name='+encodeURIComponent(owner);
+const hubForm=()=>`<ol style="padding-left:20px;margin:0 0 14px"><li><a href="${keyUrl}" target="_blank" rel="noopener" style="color:var(--act)">Make a key on GitHub</a>. Under Repository access choose <strong>Only select repositories</strong> and pick <strong>laundry-records</strong>. Under Permissions, <strong>Contents</strong> must say <strong>Read and write</strong>.</li><li>Press <strong>Generate token</strong> and copy it.</li><li>Paste it here. You do this once in each browser.</li></ol><div class="two" style="gap:10px"><label><span class="lab">Private repository</span><input id="ghrepo" value="${esc(owner+'/laundry-records')}" autocomplete="off" spellcheck="false"></label><label><span class="lab">Key</span><input id="ghkey" type="password" autocomplete="off" placeholder="Paste the key" value="${esc(ghk)}"></label></div><button class="go" data-a="hub" style="margin-top:12px">Connect to my GitHub</button>`;
 const lastBackup=()=>{try{return +localStorage.getItem('laundry-backup')||0}catch{return 0}};
 let V={v:'jobs',sub:'invoices',q:'',type:'',show:'open',pay:'',per:'q0',basis:'cash'},ed=null,vw=null;
 const NAV=[['jobs','Jobs'],['clients','Clients'],['money','Money'],['reports','Reports'],['setup','Setup']];
@@ -138,7 +175,7 @@ const LIST={
 const search=(p)=>`<input id="q" type="search" placeholder="${p}" aria-label="${p}" value="${esc(V.q)}">`;
 const setupList=()=>{const L=[[biz.name,'Add your business details','They print on every quote and invoice.','biz','Add details'],[biz.invSet,'Set up your invoices','GST, invoice number and how clients pay you.','new:inv','Set up'],[S.prices.length,'Set your price list','So jobs and invoices fill in by themselves.','gosetup','Set prices'],[S.customers.length,'Add a client',LOCAL?'Or restore your records file in Setup.':'Or bring them all in from Xero in Setup.','new:customers','Add client']].filter(s=>!s[0]);return L.length?`<section><h2 class="head">Get set up</h2><ul class="li steps">${L.map(s=>`<li><div style="flex:1"><strong style="font-weight:500">${s[1]}</strong><br><span class="soft">${s[2]}</span></div><button data-a="${s[3]}">${s[4]}</button></li>`).join('')}</ul></section>`:''};
 const owing=()=>{const o=S.invoices.reduce((s,x)=>s+bal(x),0),d=S.invoices.filter(x=>inv(x)[0]==='Overdue').reduce((s,x)=>s+bal(x),0),m=report(...period('m0'),'cash');return`<div class="fig" style="margin-bottom:18px"><div><b class="num">${$m(o)}</b>Owed to you</div><div><b class="num ${d?'hot':''}">${$m(d)}</b>Overdue</div><div><b class="num">${$m(m.sales)}</b>Received this month</div></div>`};
-const loader=()=>LOCAL&&!S.customers.length&&!S.invoices.length?`<section><div style="border:2px solid var(--act);border-radius:14px;padding:20px"><h2>Load your clients and invoices</h2><p style="margin:8px 0 14px">Choose your records file, such as “LOAD THIS FILE.json”. It’s usually in Downloads. You only do this once in this browser.</p><label class="btn" style="background:var(--act);color:var(--on)">Load my records<input id="bakin2" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div></section>`:'';
+const loader=()=>LOCAL&&!db?.hub?.on&&!S.customers.length&&!S.invoices.length?`<section><div style="border:2px solid var(--act);border-radius:14px;padding:20px"><h2 style="margin-bottom:10px">Open your clients and invoices</h2>${hubForm()}<p style="margin:20px 0 10px">Or load a records file, such as “LOAD THIS FILE.json”, into this browser only.</p><label class="btn">Load my records<input id="bakin2" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div></section>`:'';
 const VIEW={
  jobs:()=>`<div class="w">${loader()}<section><div class="row sp head"><h1>Jobs</h1><button class="go" data-a="new:jobs">Book a job</button></div><div class="filters">${search('Search jobs')}<select id="ftype" aria-label="Service">${opt([['','All services'],['laundry','Laundry'],['cleaning','Cleaning']],V.type)}</select><select id="fshow" aria-label="Status">${opt([['open','Still to do'],['uninv','Not invoiced'],['done','Done'],['cancelled','Cancelled'],['all','Everything']],V.show)}</select></div><div id="list"></div></section>${setupList()}</div>`,
  clients:()=>`<div class="w">${loader()}<section><div class="row sp head"><h1>Clients</h1><button class="go" data-a="new:customers">Add client</button></div>${search('Search clients')}<div id="list" style="margin-top:12px"></div></section></div>`,
@@ -156,7 +193,7 @@ const VIEW={
  setup:()=>`<div class="w"><section><h1 class="head">Setup</h1><div class="row sp"><div><h2>${esc(biz.name||'Your business')}</h2><p class="soft">${esc([biz.abn&&'ABN '+biz.abn,biz.phone,biz.email].filter(Boolean).join(', '))}</p></div><button data-a="biz">Edit details</button></div></section>
   <section><div class="row sp head"><h2>Invoice setup</h2><button data-a="new:inv">Change</button></div><div class="kv"><span>GST</span><span>${gstOn()?'Added to invoices':'Not registered'}</span></div><div class="kv"><span>Next invoice</span><span class="num">${no('invoices',{number:nextInv()})}</span></div><div class="kv"><span>Days to pay</span><span>${esc(biz.terms??7)}</span></div><div class="kv"><span>How clients pay</span><span style="white-space:pre-line;text-align:right">${esc(biz.pay||'Not set')}</span></div></section>
   <section><div class="row sp head"><h2>Price list</h2><button class="go" data-a="new:prices">Add price</button></div>${S.prices.length?ul([...S.prices].sort((a,b)=>(b.type||'').localeCompare(a.type||'')||a.name.localeCompare(b.name)).map(p=>`<li><button class="o" data-a="edit" data-k="prices" data-id="${esc(p.id)}"><strong>${esc(p.name)}</strong><span class="soft">${p.type==='cleaning'?'Cleaning':'Laundry'}</span></button><span class="num${p.price?'':' hot'}">${p.price?$m(p.price)+' / '+esc(p.unit):'Set price'}</span></li>`)):empty('No prices yet. Start with common laundry and cleaning services, then type in what you charge.','<button data-a="starter">Add common services</button>')}</section>
-  ${LOCAL?`<section><h2 class="head">Where your records are kept</h2><p>In this browser, on this device only. Other phones, computers and staff won’t see them, and clearing the browser’s data deletes them. Save a backup often, and restore it to move to another device.</p><p class="soft" style="margin-top:8px">${lastBackup()?"Last backup "+new Date(lastBackup()).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric"}):"No backup saved from this browser yet."}</p></section>`:`<section><h2 class="head">Xero</h2><p class="soft" style="margin-bottom:12px">Brings in your clients and sales invoices. Press it again any time for new invoices and payments. It only reads from Xero and never changes it. Invoices you change here stay as you left them.</p><div class="row"><button class="go" data-a="xero">${biz.xeroAt?'Update from Xero':'Bring in from Xero'}</button>${biz.xeroAt?`<span class="soft">Last updated ${new Date(biz.xeroAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>`:''}</div>${biz.xeroAt?`<div class="kv" style="margin-top:14px;align-items:center"><span>Daily update: <strong>${biz.xeroAuto===false?'Off':'On'}</strong><br><span class="soft">${biz.xeroAuto===false?'Press the button above when you want new records.':'Runs the first time you open the app each day. Turn it off when you stop using Xero.'}</span></span><button data-a="xauto">${biz.xeroAuto===false?'Turn on':'Turn off'}</button></div>`:'<p class="soft" style="margin-top:10px">After this first time, the app updates itself once a day when you open it.</p>'}</section>`}
+  ${LOCAL?`<section><h2 class="head">Save to my GitHub</h2>${db?.hub?.on?`<p>Connected to <strong>${esc(db.hub.repo)}</strong>. Everything you add or change is saved there by itself.</p><p id="hubmsg" class="${db.hub.state.s==='bad'?'hot':'soft'}" style="margin:6px 0 12px">${esc(db.hub.state.m||HS[db.hub.state.s]||'')}</p><button data-a="unhub">Disconnect this browser</button>`:`<p style="margin-bottom:12px">Right now your records are only in this browser. Connect GitHub to save every change by itself and see the same records on your phone and other computers.</p>${hubForm()}`}</section>`:`<section><h2 class="head">Xero</h2><p class="soft" style="margin-bottom:12px">Brings in your clients and sales invoices. Press it again any time for new invoices and payments. It only reads from Xero and never changes it. Invoices you change here stay as you left them.</p><div class="row"><button class="go" data-a="xero">${biz.xeroAt?'Update from Xero':'Bring in from Xero'}</button>${biz.xeroAt?`<span class="soft">Last updated ${new Date(biz.xeroAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>`:''}</div>${biz.xeroAt?`<div class="kv" style="margin-top:14px;align-items:center"><span>Daily update: <strong>${biz.xeroAuto===false?'Off':'On'}</strong><br><span class="soft">${biz.xeroAuto===false?'Press the button above when you want new records.':'Runs the first time you open the app each day. Turn it off when you stop using Xero.'}</span></span><button data-a="xauto">${biz.xeroAuto===false?'Turn on':'Turn off'}</button></div>`:'<p class="soft" style="margin-top:10px">After this first time, the app updates itself once a day when you open it.</p>'}</section>`}
   <section class="two"><div><h2 class="head">Client phones and addresses</h2><p class="soft" style="margin-bottom:12px">In Xero, export your contacts as a CSV file, then choose it here. Clients already here get any missing phone, email or address filled in.</p><label class="btn">Choose contacts file<input id="csvin" type="file" accept=".csv" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div>
   <div><h2 class="head">Backup</h2><p class="soft" style="margin-bottom:12px">Save a copy of everything each month and keep it somewhere safe. Restoring only adds records that are missing.</p><div class="row"><button data-a="backup">Save backup</button><label class="btn">Restore<input id="bakin" type="file" accept=".json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div></div></section></div>`
 };
@@ -180,7 +217,7 @@ const strip=o=>{const{id,...r}=o;return clean(r)};
 async function retry(f){try{return await f()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,500+Math.random()*700));return f()}}
 const put=(k,i,d)=>retry(()=>db.doc(k+'/'+i).set(clean(d))),upd=(k,i,d)=>retry(()=>db.doc(k+'/'+i).update(clean(d))),del=(k,i)=>retry(()=>db.doc(k+'/'+i).delete());
 const me='h'+Math.random().toString(36).slice(2);
-async function number(k){const r=db.doc('counters/'+k);let ok;for(let i=0;i<9&&!ok;i++){ok=(await r.acquire({holder:me,ttlMs:5000})).acquired;if(!ok)await new Promise(q=>setTimeout(q,1000))}
+async function number(k){if(db.fresh)await db.fresh();const r=db.doc('counters/'+k);let ok;for(let i=0;i<9&&!ok;i++){ok=(await r.acquire({holder:me,ttlMs:5000})).acquired;if(!ok)await new Promise(q=>setTimeout(q,1000))}
  if(!ok)throw{say:'Someone else is saving right now. Try again in a few seconds.'};
  const s=await r.get(),n=Math.max(s.data()?.n||0,(k==='invoices'?(+biz.startInv||1):1)-1,...S[k].map(x=>x.number||0))+1;await r.set({n});return n}
 
@@ -326,6 +363,8 @@ setInterval(daily,60000);document.addEventListener('visibilitychange',()=>{if(!d
 /* ---------- actions ---------- */
 function close(){ed=vw=null;$('dlg').close()}
 const A={
+ async hub(){const repo=$('ghrepo').value.trim().replace(/^https:\/\/github\.com\/|\.git$|\/$/g,''),key=$('ghkey').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo))bad('Type the repository like name/laundry-records.');if(!key)bad('Paste your GitHub key first.');note('Connecting to GitHub…');await db.hub.connect(repo,key);ghk='';note('');draw();toast('Connected. Your records now save to GitHub')},
+ unhub(){db.hub.leave();draw();toast('Disconnected. Records stay in this browser')},
  nav:b=>{if(location.hash.slice(1)===b.dataset.k)go(b.dataset.k);else location.hash=b.dataset.k},
  sub:b=>{V.sub=b.dataset.k;V.q='';draw()},gosetup:()=>{location.hash='setup'},
  biz:()=>start('biz',biz.name?biz:null),close,
@@ -367,7 +406,7 @@ $('dl').addEventListener('change',e=>{if(!ed)return;const t=e.target;
  if(t.dataset.f==='customerId'){const c=by('customers',t.value);if(ed.k==='jobs'&&c)ed.d.address=c.address||'';form()}
  if(t.dataset.f==='type'&&ed.k==='jobs'){form()}
  if(t.dataset.f==='date'&&ed.k==='invoices'&&ed.isNew&&t.value){ed.d.due=add(t.value,+(biz.terms??7));$('e_due').value=ed.d.due}});
-$('main').addEventListener('input',e=>{if(e.target.id==='q'){V.q=e.target.value;list()}});
+$('main').addEventListener('input',e=>{if(e.target.id==='ghkey')ghk=e.target.value;if(e.target.id==='q'){V.q=e.target.value;list()}});
 $('main').addEventListener('change',e=>{const t=e.target,m={fpay:'pay',ftype:'type',fshow:'show',per:'per',basis:'basis'}[t.id];if(m){V[m]=t.value;draw()}
  if((t.id==='csvin'||t.id==='bakin'||t.id==='bakin2')&&t.files[0]){const f=t.files[0],r=t.id==='csvin'?importCsv:restore;const first=t.id==='bakin2';t.value='';run(async()=>{await r(f);if(first)location.hash='clients'})}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)||'jobs'));
@@ -381,9 +420,9 @@ async function boot(was){
  if(!C?.use)return fail('Open this app from claude.ai, signed in, to see and save your records.');
  C.use('downloads').then(d=>dls=d).catch(()=>{});
  C.use('user').then(async u=>{uid=u&&await u.id?.()||null;const w=u&&await u.can?.('data.write');if(w===false){canWrite=false;fail('You don’t have access to these records. Ask the owner to share the app with you as an Editor.')}}).catch(()=>{});
- db=await C.use('db').catch(()=>null);if(!db)return fail('Sign in to Claude and open this app again to see your records.');
+ db=await C.use('db').catch(()=>null);if(db?.hub)db.hub.watch(x=>{const e=$('sync');e.hidden=!HS[x.s];e.textContent=HS[x.s]||'';const m=$('hubmsg');if(m){m.textContent=x.m||HS[x.s]||'';m.className=x.s==='bad'?'hot':'soft'}if(x.s==='bad'&&x.m)note(x.m);else if(x.s==='ok'&&!$('note').hidden&&/GitHub|internet|key/.test($('note').textContent))note('')});if(!db)return fail('Sign in to Claude and open this app again to see your records.');
  let paint=0;const mark=(k,snap)=>{if(!snap.metadata?.fromCache)got[k]=1;
-  if(!ready&&KS.concat('biz').every(x=>got[x])){ready=true;clearTimeout(t);if(canWrite)note('');draw();setTimeout(daily,1500);if(LOCAL&&KS.some(k=>S[k].length)&&Date.now()-lastBackup()>7*864e5)note('Your records are only in this browser. Go to Setup and press Save backup.');if(was?.ed){ed=was.ed;form()}else if(was?.vw&&by(was.vw.k,was.vw.id)){vw=was.vw;view()}was=null}
+  if(!ready&&KS.concat('biz').every(x=>got[x])){ready=true;clearTimeout(t);if(canWrite)note('');draw();setTimeout(daily,1500);if(LOCAL&&!db.hub.on&&KS.some(k=>S[k].length))note('Your records are only in this browser. Go to Setup to save them to your GitHub.');if(was?.ed){ed=was.ed;form()}else if(was?.vw&&by(was.vw.k,was.vw.id)){vw=was.vw;view()}was=null}
   else if(ready&&!paint)paint=requestAnimationFrame(()=>{paint=0;draw();if(vw&&!(document.activeElement?.id||'').startsWith('p_'))view()})};
  const err=e=>fail(e?.code==='revoked'?'This app lost its connection to your records. Close it and open it again.':'Your records couldn’t be opened. Close the app and open it again.');
  for(const k of KS)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));mark(k,s)},err);
