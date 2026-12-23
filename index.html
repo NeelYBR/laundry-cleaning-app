@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<title>Laundry and cleaning manager</title>
+<meta name="claude:search" content="A business app for a laundry and cleaning service. Staff book and track jobs, keep customers and a price list, write quotes and GST invoices as PDFs, record payments and expenses, bring in clients and invoices from Xero, and see profit and BAS figures. Cobalt blue header with a plain job list first. Also: job tracker, small business accounting, invoicing app, a light alternative to Xero.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1026);--ink:light-dark(#10183a,#eef1ff);--soft:light-dark(#525b80,#aab3dc);--line:light-dark(#d5daee,#2b3566);--band:light-dark(#1d3fbf,#1a2f8f);--sky:light-dark(#cfe5ff,#223a86);--act:light-dark(#1d3fbf,#9db8ff);--on:light-dark(#fff,#0b1026);--hot:light-dark(#c8281f,#ff8f85);--peg:#ff5a4f;--ok:light-dark(#0b6b4f,#6fe0b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:600}h2{font-size:22px;line-height:1.2;font-weight:600}h3{font-size:17px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--act);border-radius:10px;background:transparent;color:var(--act);cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.go{background:var(--act);color:var(--on)}button.bad{border-color:var(--hot);color:var(--hot)}button:disabled{opacity:.5}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--peg);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+.soft{color:var(--soft)}.hot{color:var(--hot)}.ok{color:var(--ok)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff}header .w{display:flex;align-items:center;gap:14px;min-height:60px}
+#bn{font-weight:600;font-size:18px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{display:flex;gap:2px}nav button{border:0;color:#fff;padding:8px 11px;border-radius:9px;font-weight:400}nav button[aria-current]{background:#fff;color:#1d3fbf;font-weight:500}
+main{padding-bottom:70px}
+#note{padding-block:10px;font-size:15px}
+@media(max-width:760px){nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--band);padding:5px 2px}nav button{flex:1;padding:6px 0;font-size:13px;min-height:48px}main{padding-bottom:120px}}
+</style>
+<header><div class="w"><div id="bn">Laundry and cleaning</div><nav id="nav" aria-label="Sections"></nav><claude-share style="--claude-color:#fff;--claude-background:transparent"></claude-share></div></header>
+<div id="note" class="w hot" role="status" hidden></div>
+<style>
+section{padding-top:28px}.head{margin-bottom:14px}
+.li{list-style:none;margin:0;padding:0}.li>li{border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;padding:10px 0}.li>li:last-child{border-bottom:1px solid var(--line)}
+.li .o{flex:1;border:0;padding:4px 0;color:inherit;font-weight:400;text-align:left;display:block;overflow-wrap:anywhere}.li .o strong{font-weight:500;display:block}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:14px;background:var(--sky)}
+.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:22px 0;border-block:2px solid var(--ink)}.fig b{display:block;font-size:clamp(21px,4vw,38px);line-height:1.15;font-weight:600}
+.day{margin:22px 0 6px}.tabs button[aria-pressed=true]{background:var(--act);color:var(--on)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:8px}@media(max-width:560px){.filters{grid-template-columns:1fr 1fr}.filters :first-child{grid-column:1/-1}}
+.steps li{padding:14px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px 48px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 7em;gap:10px;align-items:center;padding:5px 0;font-size:15px}.bar i{display:block;height:13px;border-radius:3px;background:var(--act);min-width:2px;margin:2px 0}.bar i.x{background:var(--peg)}.bar .num{text-align:right}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line)}.kv.t{border-top:2px solid var(--ink);font-weight:600}
+</style>
+<main id="main"><div class="w"><section><p class="soft">Opening your records…</p></section></div></main>
+<style>
+dialog{width:min(680px,100vw - 16px);max-height:calc(100dvh - 24px);border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#060b22b0}
+#dl{padding:20px;display:block}.f{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}.f>.full{grid-column:1/-1}.f label>span,.lab{display:block;font-size:15px;margin-bottom:4px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;min-height:22px;height:22px;accent-color:var(--band)}.ck span{margin:0!important}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 66px 92px 44px;gap:7px;margin-bottom:8px}.ln button{padding:0}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0 2px;border-top:1px solid var(--line)}
+#err{color:var(--hot);font-weight:500}#err:not(:empty){margin-bottom:10px}
+.paper{border:1px solid var(--line);border-radius:8px;padding:18px;margin:16px 0}.paper table{width:100%;border-collapse:collapse;margin-top:14px}.paper td,.paper th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);font-weight:400;overflow-wrap:anywhere}.paper .num{text-align:right}
+@media(max-width:480px){.f{grid-template-columns:1fr}.ln{grid-template-columns:62px 1fr 44px}.ln input:first-child{grid-column:1/-1}}
+#toast{position:fixed;z-index:99;left:50%;bottom:78px;translate:-50%;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:12px;max-width:calc(100vw - 32px);border:0;margin:0;inset-inline-end:auto;top:auto}#toast button{color:inherit;border-color:currentColor;min-height:36px;margin-left:8px}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="dl" novalidate></form></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const fd=(s,o={weekday:'short',day:'numeric',month:'short'})=>s?pd(s).toLocaleDateString('en-AU',o):'';
+const fl=s=>fd(s,{day:'numeric',month:'short',year:'numeric'});
+const $m=c=>((c||0)<0?'-':'')+'$'+(Math.abs(c||0)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cents=v=>{const s=String(v??'').replace(/[$,\s]/g,'');return s===''?0:Math.round(Number(s)*100)};
+const dol=c=>c==null?'':(c/100).toFixed(2);
+const S={customers:[],prices:[],jobs:[],quotes:[],invoices:[],expenses:[]};
+const KS=Object.keys(S);let biz={},db=null,dls=null,ready=false,got={},canWrite=true;
+let V={v:'jobs',sub:'invoices',q:'',type:'',show:'open',pay:'',per:'q0',basis:'cash'},ed=null,vw=null;
+const NAV=[['jobs','Jobs'],['clients','Clients'],['money','Money'],['reports','Reports'],['setup','Setup']];
+const ST=[['booked','To do'],['done','Done']];
+const CATS=[['Detergent and supplies',1],['Equipment and repairs',1],['Fuel and vehicle',1],['Electricity and gas',1],['Water',0],['Rent',1],['Phone and internet',1],['Insurance',1],['Advertising',1],['Software',1],['Contractors',1],['Wages',0],['Super',0],['Bank fees',0],['Other',1]];
+const by=(k,i)=>S[k].find(x=>x.id===i);
+const gstOn=()=>biz.gst!==false;
+const la=l=>l.amt??Math.round(l.q*l.p),tot=x=>(x.lines||[]).reduce((s,l)=>s+la(l),0),paid=x=>(x.payments||[]).reduce((s,p)=>s+p.amount,0),bal=x=>x.void?0:tot(x)-paid(x);
+const g11=c=>Math.round(c/11),tax=(x,c=tot(x))=>x.tax!=null?(tot(x)?Math.round(x.tax*c/tot(x)):0):x.gst?g11(c):0;
+const cust=x=>by('customers',x.customerId)?.name||x.customerName||'No customer';
+const stage=j=>j.stage==='done'?'Done':j.stage==='cancelled'?'Cancelled':'To do';
+const next=j=>open(j)?ST[1]:null;
+const open=j=>j.stage!=='done'&&j.stage!=='cancelled';
+const inv=x=>x.void?['Void','soft']:bal(x)<=0?['Paid','ok']:x.due<iso()?['Overdue','hot']:paid(x)?['Part paid','']:['Unpaid',''];
+const no=(k,x)=>x.xno||(k==='quotes'?'QU-':'INV-')+String(x.number||0).padStart(4,'0');
+const newId=k=>db.collection(k).doc().id;
+
+/* ---------- figures ---------- */
+function report(from,to,basis){
+ let sales=0,gs=0,exp=0,gc=0;const cats={},inR=d=>d>=from&&d<=to;
+ for(const x of S.invoices){if(x.void)continue;
+  if(basis==='cash'){let cum=0;for(const p of [...(x.payments||[])].sort((a,b)=>a.date<b.date?-1:1)){const g=tax(x,cum+p.amount)-tax(x,cum);cum+=p.amount;if(inR(p.date)&&!p.credit){sales+=p.amount;gs+=g}}}
+  else if(inR(x.date)){sales+=tot(x);gs+=tax(x)}}
+ for(const e of S.expenses)if(inR(e.date)){exp+=e.amount;gc+=e.gst||0;cats[e.category]=(cats[e.category]||0)+e.amount-(e.gst||0)}
+ return{sales,gs,exp,gc,cats,profit:sales-gs-exp+gc};
+}
+function period(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),k=p[0],o=+p[1];
+ if(k==='m')return[iso(new Date(y,m-o,1)),iso(new Date(y,m-o+1,0))];
+ if(k==='q'){const q=m-m%3-3*o;return[iso(new Date(y,q,1)),iso(new Date(y,q+3,0))]}
+ const f=(m>=6?y:y-1)-o;return[iso(new Date(f,6,1)),iso(new Date(f+1,5,30))]}
+
+/* ---------- views ---------- */
+const empty=(t,b)=>`<p class="soft" style="padding:18px 0">${t}</p>${b||''}`;
+const opt=(a,v)=>a.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+const jobLi=j=>{const n=next(j);return`<li><button class="o" data-a="edit" data-k="jobs" data-id="${esc(j.id)}"><strong>${esc(cust(j))}</strong><span class="soft">${esc([j.time,j.type==='cleaning'?'Cleaning':'Laundry',j.address,j.assignee].filter(Boolean).join(', '))}</span><br><span class="tag">${stage(j)}</span>${j.invoiceId?' <span class="soft">Invoiced</span>':''}</button>${n?`<button data-a="next" data-id="${esc(j.id)}">Mark done</button>`:j.stage==='done'&&!j.invoiceId?`<button data-a="jobinv" data-id="${esc(j.id)}">Invoice</button>`:''}</li>`};
+const docLi=(k,x)=>{const s=k==='quotes'?[{open:'Waiting',accepted:'Accepted',declined:'Declined'}[x.status]||'Waiting',x.status==='accepted'?'ok':'']:inv(x);return`<li><button class="o" data-a="view" data-k="${k}" data-id="${esc(x.id)}"><strong>${esc(cust(x))}</strong><span class="soft">${no(k,x)}, ${fl(x.date)}</span></button><div style="text-align:right"><span class="num">${$m(tot(x))}</span><br><span class="${s[1]}">${s[0]}</span></div></li>`};
+const expLi=e=>`<li><button class="o" data-a="edit" data-k="expenses" data-id="${esc(e.id)}"><strong>${esc(e.supplier||e.category)}</strong><span class="soft">${esc(e.category)}, ${fl(e.date)}</span></button><span class="num">${$m(e.amount)}</span></li>`;
+const hit=(...a)=>!V.q||a.join(' ').toLowerCase().includes(V.q.toLowerCase());
+const ul=a=>`<ul class="li">${a.join('')}</ul>`;
+const jsort=(a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99'));
+const LIST={
+ jobs(){const t=iso(),L=S.jobs.filter(j=>(!V.type||j.type===V.type)&&(V.show==='all'||(V.show==='open'?open(j):V.show==='uninv'?j.stage==='done'&&!j.invoiceId:j.stage===V.show))&&hit(cust(j),j.address,j.notes,j.assignee)).sort(jsort);
+  if(['done','all','uninv'].includes(V.show))L.reverse();
+  if(!L.length)return empty(S.jobs.length?'No jobs match.':'No jobs yet. Book the first one and it will show here by day.');
+  let d='',h='';for(const j of L){if(j.date!==d){h+=(d?'</ul>':'')+`<h3 class="day${j.date<t&&open(j)?' hot':''}">${j.date===t?'Today, ':j.date===add(t,1)?'Tomorrow, ':j.date<t&&open(j)?'Late, ':''}${fd(j.date)}</h3><ul class="li">`;d=j.date}h+=jobLi(j)}return h+'</ul>'},
+ clients(){const L=S.customers.filter(c=>hit(c.name,c.phone,c.email,c.address)).sort((a,b)=>a.name.localeCompare(b.name));
+  return L.length?ul(L.map(c=>{const o=S.invoices.filter(x=>x.customerId===c.id).reduce((s,x)=>s+bal(x),0);return`<li><button class="o" data-a="edit" data-k="customers" data-id="${esc(c.id)}"><strong>${esc(c.name)}</strong><span class="soft">${esc([c.phone,c.address].filter(Boolean).join(', '))}</span></button>${o>0?`<span class="num">Owes ${$m(o)}</span>`:''}</li>`})):empty(S.customers.length?'No clients match.':'No clients yet. Add one here, or bring your contacts over from Xero in Setup.')},
+ money(){const k=V.sub,L=S[k].filter(x=>(k!=='invoices'||!V.pay||(V.pay==='owed'?bal(x)>0:inv(x)[0]==='Overdue'))&&hit(k==='expenses'?x.supplier+' '+x.category+' '+(x.notes||''):cust(x)+' '+no(k,x))).sort((a,b)=>b.date.localeCompare(a.date)||(b.number||0)-(a.number||0));
+  return L.length?ul(L.map(x=>k==='expenses'?expLi(x):docLi(k,x))):empty(S[k].length?'Nothing matches.':{invoices:'No invoices yet. Finish a job and press Invoice, or write one here.',quotes:'No quotes yet. An accepted quote turns into a job or an invoice.',expenses:'No expenses yet. Add bills and receipts as you pay them.'}[k])}
+};
+const search=(p)=>`<input id="q" type="search" placeholder="${p}" aria-label="${p}" value="${esc(V.q)}">`;
+const setupList=()=>{const L=[[biz.name,'Add your business details','They print on every quote and invoice.','biz','Add details'],[biz.invSet,'Set up your invoices','GST, invoice number and how clients pay you.','new:inv','Set up'],[S.prices.length,'Set your price list','So jobs and invoices fill in by themselves.','gosetup','Set prices'],[S.customers.length,'Add a client','Or bring them all in from Xero in Setup.','new:customers','Add client']].filter(s=>!s[0]);return L.length?`<section><h2 class="head">Get set up</h2><ul class="li steps">${L.map(s=>`<li><div style="flex:1"><strong style="font-weight:500">${s[1]}</strong><br><span class="soft">${s[2]}</span></div><button data-a="${s[3]}">${s[4]}</button></li>`).join('')}</ul></section>`:''};
+const owing=()=>{const o=S.invoices.reduce((s,x)=>s+bal(x),0),d=S.invoices.filter(x=>inv(x)[0]==='Overdue').reduce((s,x)=>s+bal(x),0),m=report(...period('m0'),'cash');return`<div class="fig" style="margin-bottom:18px"><div><b class="num">${$m(o)}</b>Owed to you</div><div><b class="num ${d?'hot':''}">${$m(d)}</b>Overdue</div><div><b class="num">${$m(m.sales)}</b>Received this month</div></div>`};
+const VIEW={
+ jobs:()=>`<div class="w"><section><div class="row sp head"><h1>Jobs</h1><button class="go" data-a="new:jobs">Book a job</button></div><div class="filters">${search('Search jobs')}<select id="ftype" aria-label="Service">${opt([['','All services'],['laundry','Laundry'],['cleaning','Cleaning']],V.type)}</select><select id="fshow" aria-label="Status">${opt([['open','Still to do'],['uninv','Not invoiced'],['done','Done'],['cancelled','Cancelled'],['all','Everything']],V.show)}</select></div><div id="list"></div></section>${setupList()}</div>`,
+ clients:()=>`<div class="w"><section><div class="row sp head"><h1>Clients</h1><button class="go" data-a="new:customers">Add client</button></div>${search('Search clients')}<div id="list" style="margin-top:12px"></div></section></div>`,
+ money(){const one={invoices:'invoice',quotes:'quote',expenses:'expense'}[V.sub];return`<div class="w"><section><div class="row sp head"><h1>Money</h1><button class="go" data-a="new:${V.sub}">New ${one}</button></div>${owing()}<div class="row tabs head">${['invoices','quotes','expenses'].map(k=>`<button data-a="sub" data-k="${k}" aria-pressed="${k===V.sub}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>${V.sub==='invoices'?`<div class="two" style="gap:10px">${search('Search invoices')}<select id="fpay" aria-label="Show">${opt([['','All invoices'],['owed','Still owed'],['over','Overdue']],V.pay)}</select></div>`:search('Search '+V.sub)}<div id="list" style="margin-top:12px"></div></section></div>`},
+ reports(){const[a,b]=period(V.per),r=report(a,b,V.basis),g=gstOn()||r.gs||r.gc,C=Object.entries(r.cats).sort((x,y)=>y[1]-x[1]),cm=Math.max(1,...C.map(c=>c[1]));
+  const n=new Date(),M=[5,4,3,2,1,0].map(i=>{const x=new Date(n.getFullYear(),n.getMonth()-i,1),q=report(iso(x),iso(new Date(x.getFullYear(),x.getMonth()+1,0)),V.basis);return[x.toLocaleDateString('en-AU',{month:'short',year:'2-digit'}),q.sales-q.gs,q.exp-q.gc]}),mm=Math.max(1,...M.flatMap(x=>[x[1],x[2]]));
+  const O={};for(const x of S.invoices)if(bal(x)>0){const k=cust(x);O[k]=(O[k]||0)+bal(x)}const ow=Object.entries(O).sort((x,y)=>y[1]-x[1]);
+  return`<div class="w"><section><h1 class="head">Reports</h1><div class="two" style="gap:10px;margin-bottom:18px"><select id="per" aria-label="Period">${opt([['m0','This month'],['m1','Last month'],['q0','This quarter'],['q1','Last quarter'],['y0','This financial year'],['y1','Last financial year']],V.per)}</select><select id="basis" aria-label="Basis">${opt([['cash','Cash: count money when it arrives'],['acc','Accrual: count invoices when written']],V.basis)}</select></div>
+  <p class="soft head">${fl(a)} to ${fl(b)}</p><div class="fig"><div><b class="num">${$m(r.sales-r.gs)}</b>Income${g?' before GST':''}</div><div><b class="num">${$m(r.exp-r.gc)}</b>Expenses${g?' before GST':''}</div><div><b class="num ${r.profit<0?'hot':''}">${$m(r.profit)}</b>${r.exp?r.profit<0?'Loss':'Profit':'Before any expenses'}</div></div>${!r.exp&&r.sales?'<p class="hot" style="margin-top:12px">No expenses are recorded for this period, so this isn’t your real profit, and the BAS figures below are missing GST you can claim.</p>':''}</section>
+  <section class="two"><div><h2 class="head">Last six months</h2>${M.map(x=>`<div class="bar"><span>${x[0]}</span><div><i style="width:${Math.max(0,x[1])/mm*100}%"></i><i class="x" style="width:${Math.max(0,x[2])/mm*100}%"></i></div><span class="num">${$m(x[1])}<br><span class="hot">${$m(x[2])}</span></span></div>`).join('')}<p class="soft" style="font-size:15px">Blue is income, red is expenses.</p></div>
+  <div><h2 class="head">Where the money went</h2>${C.length?C.map(c=>`<div class="bar"><span>${esc(c[0])}</span><i class="x" style="width:${Math.max(0,c[1])/cm*100}%"></i><span class="num">${$m(c[1])}</span></div>`).join(''):empty('No expenses in this period.')}</div></section>
+  <section class="two">${g?`<div><h2 class="head">BAS figures</h2><div class="kv"><span>G1 Total sales, GST included</span><span class="num">${$m(r.sales)}</span></div><div class="kv"><span>1A GST on sales</span><span class="num">${$m(r.gs)}</span></div><div class="kv"><span>1B GST on purchases</span><span class="num">${$m(r.gc)}</span></div><div class="kv t"><span>${r.gs>=r.gc?'GST to pay':'GST refund'}</span><span class="num">${$m(Math.abs(r.gs-r.gc))}</span></div><p class="soft" style="font-size:15px;margin-top:8px">A guide for you or your BAS agent. This app doesn’t lodge with the ATO, and wages and PAYG aren’t in these figures.</p></div>`:''}
+  <div><h2 class="head">Who owes you</h2>${ow.length?ow.map(o=>`<div class="kv"><span>${esc(o[0])}</span><span class="num">${$m(o[1])}</span></div>`).join(''):empty('Nobody owes you anything.')}</div></section>
+  <section><h2 class="head">For your accountant</h2><div class="row"><button data-a="csv" data-k="invoices">Invoices CSV</button><button data-a="csv" data-k="payments">Payments CSV</button><button data-a="csv" data-k="expenses">Expenses CSV</button></div></section></div>`},
+ setup:()=>`<div class="w"><section><h1 class="head">Setup</h1><div class="row sp"><div><h2>${esc(biz.name||'Your business')}</h2><p class="soft">${esc([biz.abn&&'ABN '+biz.abn,biz.phone,biz.email].filter(Boolean).join(', '))}</p></div><button data-a="biz">Edit details</button></div></section>
+  <section><div class="row sp head"><h2>Invoice setup</h2><button data-a="new:inv">Change</button></div><div class="kv"><span>GST</span><span>${gstOn()?'Added to invoices':'Not registered'}</span></div><div class="kv"><span>Next invoice</span><span class="num">${no('invoices',{number:nextInv()})}</span></div><div class="kv"><span>Days to pay</span><span>${esc(biz.terms??7)}</span></div><div class="kv"><span>How clients pay</span><span style="white-space:pre-line;text-align:right">${esc(biz.pay||'Not set')}</span></div></section>
+  <section><div class="row sp head"><h2>Price list</h2><button class="go" data-a="new:prices">Add price</button></div>${S.prices.length?ul([...S.prices].sort((a,b)=>(b.type||'').localeCompare(a.type||'')||a.name.localeCompare(b.name)).map(p=>`<li><button class="o" data-a="edit" data-k="prices" data-id="${esc(p.id)}"><strong>${esc(p.name)}</strong><span class="soft">${p.type==='cleaning'?'Cleaning':'Laundry'}</span></button><span class="num${p.price?'':' hot'}">${p.price?$m(p.price)+' / '+esc(p.unit):'Set price'}</span></li>`)):empty('No prices yet. Start with common laundry and cleaning services, then type in what you charge.','<button data-a="starter">Add common services</button>')}</section>
+  <section><h2 class="head">Xero</h2><p class="soft" style="margin-bottom:12px">Brings in your clients and sales invoices. Press it again any time for new invoices and payments. It only reads from Xero and never changes it. Invoices you change here stay as you left them.</p><div class="row"><button class="go" data-a="xero">${biz.xeroAt?'Update from Xero':'Bring in from Xero'}</button>${biz.xeroAt?`<span class="soft">Last updated ${new Date(biz.xeroAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>`:''}</div></section>
+  <section class="two"><div><h2 class="head">Client phones and addresses</h2><p class="soft" style="margin-bottom:12px">In Xero, export your contacts as a CSV file, then choose it here. Clients already here get any missing phone, email or address filled in.</p><label class="btn">Choose contacts file<input id="csvin" type="file" accept=".csv" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div>
+  <div><h2 class="head">Backup</h2><p class="soft" style="margin-bottom:12px">Save a copy of everything each month and keep it somewhere safe. Restoring only adds records that are missing.</p><div class="row"><button data-a="backup">Save backup</button><label class="btn">Restore<input id="bakin" type="file" accept=".json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div></div></section></div>`
+};
+function list(){const l=$('list');if(l)l.innerHTML=LIST[V.v]()}
+function draw(){
+ $('nav').innerHTML=NAV.map(([k,l])=>`<button data-a="nav" data-k="${k}"${k===V.v?' aria-current="page"':''}>${l}</button>`).join('');
+ $('bn').textContent=biz.name||'Laundry and cleaning';
+ if(!ready)return;
+ const a=document.activeElement,id=a&&$('main').contains(a)&&a.id,s=id==='q'&&a.selectionStart;
+ $('main').innerHTML=VIEW[V.v]();list();
+ if(id&&$(id)){$(id).focus({preventScroll:true});if(id==='q')try{$(id).setSelectionRange(s,s)}catch{}}
+}
+function go(v){if(!NAV.some(n=>n[0]===v))v='jobs';if(v!==V.v)V.q='';V.v=v;draw();scrollTo(0,0)}
+
+/* ---------- messages ---------- */
+let tt,undo;function toast(m,u){const t=$('toast');undo=u;t.textContent=m;if(u){const b=document.createElement('button');b.textContent='Undo';b.dataset.a='undo';t.append(b)}try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch{}},u?8000:4500)}
+const why=e=>({quota_exceeded:'The app’s storage is full. Save a backup, then delete old records.',invalid_argument:'You can look but not change records. Ask the owner to give you Editor access.',resource_exhausted:'Too many changes at once. Wait a moment and try again.'}[e?.code]||e?.say||'That didn’t save. Check your connection and try again.');
+const note=m=>{$('note').hidden=!m;$('note').textContent=m||''};
+const clean=o=>JSON.parse(JSON.stringify(o));
+const strip=o=>{const{id,...r}=o;return clean(r)};
+async function retry(f){try{return await f()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,500+Math.random()*700));return f()}}
+const put=(k,i,d)=>retry(()=>db.doc(k+'/'+i).set(clean(d))),upd=(k,i,d)=>retry(()=>db.doc(k+'/'+i).update(clean(d))),del=(k,i)=>retry(()=>db.doc(k+'/'+i).delete());
+const me='h'+Math.random().toString(36).slice(2);
+async function number(k){const r=db.doc('counters/'+k);let ok;for(let i=0;i<9&&!ok;i++){ok=(await r.acquire({holder:me,ttlMs:5000})).acquired;if(!ok)await new Promise(q=>setTimeout(q,1000))}
+ if(!ok)throw{say:'Someone else is saving right now. Try again in a few seconds.'};
+ const s=await r.get(),n=Math.max(s.data()?.n||0,(k==='invoices'?(+biz.startInv||1):1)-1,...S[k].map(x=>x.number||0))+1;await r.set({n});return n}
+
+/* ---------- editors ---------- */
+const FORMS={
+ customers:{t:'client',f:[['name','Name','text',1],['phone','Phone','tel'],['email','Email','email'],['address','Address','text',1],['notes','Notes, such as gate code or allergies','textarea',1]],n:()=>({})},
+ prices:{t:'price',f:[['name','Service','text',1],['type','Type','select',0,[['laundry','Laundry'],['cleaning','Cleaning']]],['unit','Charged per','select',0,['kg','load','item','bag','hour','visit','room'].map(x=>[x,x])],['price',()=>gstOn()?'Price, GST included ($)':'Price ($)','money']],n:()=>({type:'laundry',unit:'kg'})},
+ jobs:{t:'job',f:[['type','Service','select',0,[['laundry','Laundry'],['cleaning','Cleaning']]],['stage','Status','stage'],['customerId','Client','customer',1],['date','Date','date'],['time','Time','time'],['address','Address','text',1],['assignee','Who’s doing it','staff'],['repeat','Repeats','select',0,[['0','Doesn’t repeat'],['1','Every week'],['2','Every 2 weeks'],['4','Every 4 weeks']]],['lines','What to charge','lines',1],['notes','Notes','textarea',1]],n:()=>({type:'laundry',stage:'booked',date:iso(),repeat:'0',lines:[]})},
+ invoices:{t:'invoice',f:[['customerId','Client','customer',1],['date','Invoice date','date'],['due','Due','date'],['lines','Items','lines',1],['notes','Note to the client','textarea',1]],n:()=>({date:iso(),due:add(iso(),+(biz.terms??7)),notes:biz.inote||'',lines:[{d:'',q:'1',p:''}]})},
+ quotes:{t:'quote',f:[['customerId','Client','customer',1],['date','Quote date','date'],['due','Valid until','date'],['lines','Items','lines',1],['notes','Note to the client','textarea',1]],n:()=>({date:iso(),due:add(iso(),30),status:'open',lines:[{d:'',q:'1',p:''}]})},
+ expenses:{t:'expense',f:[['supplier','Paid to','text',1],['date','Date paid','date'],['category','Category','select',0,CATS.map(c=>[c[0],c[0]])],['amount','Total paid ($)','money'],['gst','GST in that total ($)','money'],['notes','Notes','textarea',1]],n:()=>({date:iso(),category:CATS[0][0]})},
+ biz:{t:'business details',f:[['name','Business name','text',1],['abn','ABN','text'],['phone','Phone','tel'],['email','Email','email'],['address','Address','text'],['staff','Staff names, separated by commas','text',1]],n:()=>({})},
+ inv:{t:'invoice setup',f:[['gst','Registered for GST (adds GST to invoices)','check',1],['startInv','Next invoice number','number'],['terms','Days clients have to pay','number'],['pay','How clients pay you, printed on invoices','textarea',1],['inote','Note to print on every invoice','textarea',1]],n:()=>({})}
+};
+const SET=k=>k==='biz'||k==='inv';
+const toDraft=(k,x)=>{const d=clean(x);for(const f of FORMS[k].f){if(f[2]==='money')d[f[0]]=dol(d[f[0]]);if(f[2]==='lines')d.lines=(d.lines||[]).map(l=>({d:l.d,q:String(l.q),p:dol(l.p),...(l.amt!=null?{amt:l.amt}:{})}))}return d};
+function start(k,x,pre){if(!ready||!db)return toast('Your records are still opening.');ed={k,isNew:!x,id:SET(k)?'business':x?x.id:newId(k),d:x?toDraft(k,x):{...FORMS[k].n(),...pre}};if(SET(k))ed.d={gst:true,terms:7,startInv:1,...clean(biz)};if(k==='inv')ed.d.startInv=nextInv();vw=null;form()}
+const nextInv=()=>Math.max((+biz.startInv||1)-1,...S.invoices.map(x=>x.number||0))+1;
+const lsum=()=>(ed.d.lines||[]).reduce((s,l)=>s+(l.amt??Math.round((Number(l.q)||0)*(cents(l.p)||0))),0);
+function field(f){const[k,l0,t,full,o]=f,l=typeof l0==='function'?l0():l0,v=ed.d[k]??'',c=full?' class="full"':'',a=`id="e_${k}" data-f="${k}"`;
+ if(t==='check')return`<label class="full ck"><input type="checkbox" ${a}${v?' checked':''}><span>${l}</span></label>`;
+ if(t==='lines')return`<div class="full"><span class="lab">${l}</span>${(v||[]).map((x,i)=>`<div class="ln"><input data-l="${i}" data-p="d" id="l${i}d" aria-label="Item" placeholder="Item" value="${esc(x.d)}"><input data-l="${i}" data-p="q" id="l${i}q" aria-label="Quantity" inputmode="decimal" placeholder="Qty" value="${esc(x.q)}"><input data-l="${i}" data-p="p" id="l${i}p" aria-label="Price each" inputmode="decimal" placeholder="$ each" value="${esc(x.p)}"><button type="button" data-a="lx" data-i="${i}" aria-label="Remove item">×</button></div>`).join('')}<div class="row">${S.prices.length?`<select id="pick" aria-label="Add from price list" style="flex:1 1 200px;width:auto"><option value="">Add from price list</option>${[...S.prices].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}, ${$m(p.price)} / ${esc(p.unit)}</option>`).join('')}</select>`:''}<button type="button" data-a="ladd">Add a line</button></div><p style="margin-top:10px">Total${gstOn()?', GST included':''}: <strong id="lt" class="num">${$m(lsum())}</strong></p></div>`;
+ let h;
+ if(t==='customer'){const isN=v==='+';h=`<select ${a}><option value="">Choose a client</option><option value="+"${isN?' selected':''}>New client</option>${opt([...S.customers].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name]),v)}</select>`;return`<label class="full"><span>${l}</span>${h}</label>`+(isN?field(['nName','New client’s name','text'])+field(['nPhone','Phone','tel']):'')}
+ if(t==='stage')h=`<select ${a}>${opt([...ST,['cancelled','Cancelled']],v==='done'||v==='cancelled'?v:'booked')}</select>`;
+ else if(t==='select')h=`<select ${a}>${opt(v&&!o.some(x=>x[0]===v)?[...o,[v,v]]:o,String(v))}</select>`;
+ else if(t==='textarea')h=`<textarea ${a} rows="2">${esc(v)}</textarea>`;
+ else if(t==='staff')h=`<input ${a} list="staff" value="${esc(v)}"><datalist id="staff">${(biz.staff||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+ else h=`<input ${a} type="${t==='money'?'text':t}"${t==='money'?' inputmode="decimal"':''} value="${esc(v)}">`;
+ return`<label${c}><span>${l}</span>${h}</label>`}
+function show(){const d=$('dlg');if(!d.open)d.showModal()}
+function form(){const F=FORMS[ed.k],id=document.activeElement?.id;
+ let ex='';
+ if(ed.k==='customers'&&!ed.isNew){const J=S.jobs.filter(j=>j.customerId===ed.id).sort(jsort).reverse().slice(0,8),I=S.invoices.filter(j=>j.customerId===ed.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);ex=`<div class="row" style="margin-bottom:16px"><button type="button" data-a="for" data-k="jobs">Book a job</button><button type="button" data-a="for" data-k="invoices">New invoice</button><button type="button" data-a="for" data-k="quotes">New quote</button></div>${I.length?'<h3>Invoices</h3>'+ul(I.map(x=>docLi('invoices',x))):''}${J.length?`<h3 style="margin-top:14px">Jobs</h3>`+ul(J.map(j=>`<li><span style="flex:1">${fl(j.date)}, ${j.type==='cleaning'?'Cleaning':'Laundry'}</span><span class="tag">${stage(j)}</span></li>`)):''}`}
+ if(ed.k==='jobs'&&!ed.isNew){const x=by('jobs',ed.id);ex=x?.invoiceId&&by('invoices',x.invoiceId)?`<button type="button" data-a="view" data-k="invoices" data-id="${esc(x.invoiceId)}" style="margin-bottom:16px">Open ${no('invoices',by('invoices',x.invoiceId))}</button>`:`<button type="button" data-a="jobinv" data-id="${esc(ed.id)}" style="margin-bottom:16px">Write the invoice</button>`}
+ const canDel=!ed.isNew&&!['invoices','biz','inv'].includes(ed.k);
+ $('dl').innerHTML=`<h2 id="dt">${ed.k==='biz'?'Business details':ed.k==='inv'?'Invoice setup':(ed.isNew?'New ':'Edit ')+F.t}</h2><div class="f">${F.f.map(field).join('')}</div>${ex}<div class="foot"><div id="err" role="alert"></div><div class="row"><button class="go" type="submit" id="save">Save</button><button type="button" data-a="close">Cancel</button>${canDel?'<button type="button" class="bad" data-a="del" style="margin-left:auto">Delete</button>':''}</div></div>`;
+ show();if(id&&$(id))$(id).focus()}
+const bad=m=>{throw{say:m}};
+async function save(){
+ const{k,d,isNew,id}=ed,o={};
+ for(const f of FORMS[k].f){const[n,l,t]=f;let v=d[n];
+  if(t==='money'){v=cents(v);if(!Number.isFinite(v))bad('Check the dollar amounts. Use numbers only, like 45.50.')}
+  else if(t==='lines')v=(v||[]).filter(x=>x.d.trim()||String(x.p).trim()).map(x=>{const q=Number(x.q),p=cents(x.p);if(!Number.isFinite(q)||!Number.isFinite(p)||String(x.q).trim()==='')bad('Check the quantity and price on each item.');return{d:x.d.trim(),q,p,...(x.amt!=null?{amt:x.amt}:{})}});
+  else if(t==='check')v=!!v;else if(t==='number'){v=Number(v);if(!Number.isInteger(v)||v<0)bad(l+' needs to be a whole number.')}else v=String(v??'').trim();
+  o[n]=v}
+ if('name'in o&&!o.name)bad('Add a name.');
+ if('date'in o&&!o.date)bad('Choose a date.');
+ if('due'in o&&(!o.due||o.due<o.date))bad('The '+(k==='quotes'?'valid until':'due')+' date can’t be before the '+(k==='quotes'?'quote':'invoice')+' date.');
+ if(k==='expenses'){if(o.amount<=0)bad('Add the total you paid.');if(o.gst<0||o.gst>g11(o.amount)+1)bad('GST can’t be more than one eleventh of the total.')}
+ if(k==='invoices'||k==='quotes'){if(!o.lines.length)bad('Add at least one item.');if(o.lines.some(l=>!l.d))bad('Describe each item.');if(tot(o)<=0)bad('The total needs to be more than $0.');if(isNew)o.gst=gstOn()}
+ if('customerId'in o){
+  if(!o.customerId)bad('Choose a client.');
+  if(o.customerId==='+'){const nm=(d.nName||'').trim();if(!nm)bad('Add the new client’s name.');const c=ed.nc=ed.nc||newId('customers');await put('customers',c,{name:nm,phone:(d.nPhone||'').trim(),address:o.address||'',email:'',notes:''});o.customerId=c;o.customerName=nm;d.customerId=c;if(!by('customers',c))S.customers.push({id:c,name:nm})}
+  else o.customerName=by('customers',o.customerId)?.name||d.customerName||''}
+ if(SET(k)){if(k==='inv'){if(o.startInv<nextInv()&&S.invoices.length)bad('Invoice '+no('invoices',{number:nextInv()-1})+' already exists. Use '+nextInv()+' or higher.');o.invSet=true}await put('settings','business',{...biz,...o});return k==='biz'?'Business details saved':'Invoice setup saved'}
+ if(isNew){
+  if(k==='quotes'){o.status='open'}if(k==='invoices'){o.payments=[];o.jobId=d.jobId||'';o.quoteId=d.quoteId||''}
+  if(k==='invoices'||k==='quotes')o.number=ed.no=ed.no||await number(k);
+  if(k==='jobs'){o.series=id;o.invoiceId='';}
+  o.created=Date.now();await put(k,id,o);
+  if(k==='invoices'&&o.jobId&&by('jobs',o.jobId))await upd('jobs',o.jobId,{invoiceId:id});
+  if(k==='invoices'&&o.quoteId&&by('quotes',o.quoteId))await upd('quotes',o.quoteId,{status:'accepted',invoiceId:id});
+  if(k==='jobs'&&d.quoteId&&by('quotes',d.quoteId))await upd('quotes',d.quoteId,{status:'accepted',jobId:id});
+  if(k==='jobs'&&o.stage==='done')await again({...o,id});
+ }else{const was=by(k,id);if(!was)bad('Someone deleted this while you were editing.');
+  if(k==='invoices'&&(paid(was)||was.void))bad('This invoice has a payment now, so it can’t be changed.');if(k==='invoices'&&was.xs){o.edited=true;if(tot(o)!==tot(was))o.tax=null}
+  await upd(k,id,o);if(k==='jobs'&&o.stage==='done'&&was.stage!=='done')await again({...was,...o})}
+ return FORMS[k].t[0].toUpperCase()+FORMS[k].t.slice(1)+' saved'}
+async function again(j){const w=+j.repeat;if(!w)return;let d=add(j.date,7*w);const s=j.series||j.id,i=s+'-'+d;if(by('jobs',i))return;const{id,...r}=j;await put('jobs',i,{...r,series:s,date:d,stage:'booked',invoiceId:'',created:Date.now()});return i}
+
+/* ---------- invoice and quote page ---------- */
+function view(){const{k,id}=vw,x=by(k,id);if(!x)return close();const c=by('customers',x.customerId)||{},q=k==='quotes',T=tot(x),b=bal(x),s=q?null:inv(x);
+ const msg=message(k,x),mail=`mailto:${encodeURIComponent(c.email||'')}?subject=${encodeURIComponent(no(k,x)+(biz.name?' from '+biz.name:''))}&body=${encodeURIComponent(msg)}`;
+ $('dl').innerHTML=`<div class="row sp"><h2 id="dt">${q?'Quote':'Invoice'} ${no(k,x)}</h2>${s?`<strong class="${s[1]}">${s[0]}</strong>`:`<strong>${{open:'Waiting',accepted:'Accepted',declined:'Declined'}[x.status]}</strong>`}</div>
+ <div class="paper"><div class="row sp" style="align-items:start"><div><strong>${esc(cust(x))}</strong><br><span class="soft">${esc(c.address||'')}</span></div><div class="soft">${fl(x.date)}<br>${q?'Valid until':'Due'} ${fl(x.due)}</div></div>
+ <table>${x.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${esc(l.q)} × ${$m(l.p)}</td><td class="num">${$m(la(l))}</td></tr>`).join('')}</table>${x.gst?`<div class="kv" style="border:0"><span>GST included</span><span class="num">${$m(tax(x))}</span></div>`:''}<div class="kv t"><span>Total</span><span class="num">${$m(T)}</span></div>
+ ${(x.payments||[]).map((p,i)=>`<div class="kv" style="align-items:center"><span>${p.method==='Card'?'Card':esc(p.method)}, ${fl(p.date)}</span><span class="row"><span class="num">${$m(-p.amount)}</span>${x.void?'':`<button type="button" data-a="payx" data-i="${i}">Remove</button>`}</span></div>`).join('')}${paid(x)?`<div class="kv t"><span>Still owed</span><span class="num">${$m(b)}</span></div>`:''}${x.notes?`<p style="margin-top:10px">${esc(x.notes)}</p>`:''}</div>
+ ${!q&&!x.void&&b>0?`<h3>Record a payment</h3><div class="f" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:10px 0 18px;align-items:end"><label><span>Amount ($)</span><input id="p_a" inputmode="decimal" value="${dol(b)}"></label><label><span>Date</span><input id="p_d" type="date" value="${iso()}"></label><label><span>How</span><select id="p_m"><option>Bank transfer</option><option>Card</option><option>Cash</option></select></label><button type="button" class="go" data-a="pay">Record payment</button></div>`:''}
+ <div class="row" style="margin-bottom:14px"><button type="button" class="${q||b<=0?'go':''}" data-a="pdf">Download PDF</button><button type="button" data-a="copy">Copy message</button><a class="btn" href="${esc(mail)}">Open in email</a></div><p class="soft" style="font-size:15px;margin-bottom:14px">${c.email?'Email: '+esc(c.email)+'. ':''}Attach the PDF to your message; the app doesn’t send it for you.</p>
+ <div class="foot"><div id="err" role="alert"></div><div class="row"><button type="button" data-a="close">Close</button>${q?`${x.status==='open'?'<button type="button" data-a="qs" data-s="accepted">Accepted</button><button type="button" data-a="qs" data-s="declined">Declined</button>':''}${x.jobId?'':'<button type="button" data-a="qjob">Book as job</button>'}${x.invoiceId?'':'<button type="button" data-a="qinv">Turn into invoice</button>'}<button type="button" data-a="edit" data-k="quotes" data-id="${esc(x.id)}">Edit</button>`:x.void?'<button type="button" data-a="void">Bring back</button>':!paid(x)?`<button type="button" data-a="edit" data-k="invoices" data-id="${esc(x.id)}">Edit</button><button type="button" class="bad" data-a="void">Void</button>`:''}</div></div>`;show()}
+const message=(k,x)=>`Hi ${cust(x)},\n\n${k==='quotes'?`Here is your quote ${no(k,x)} for ${$m(tot(x))}. It is valid until ${fl(x.due)}.`:bal(x)>0?`Here is invoice ${no(k,x)}. ${$m(bal(x))} is due by ${fl(x.due)}.${biz.pay?'\n\nHow to pay:\n'+biz.pay:''}`:`Here is invoice ${no(k,x)} for ${$m(tot(x))}, paid in full. Thank you.`}\n\nThanks,\n${biz.name||''}${biz.phone?'\n'+biz.phone:''}`;
+function lib(){return window.jspdf?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=r;s.onerror=()=>j({say:'The PDF maker didn’t load. Check your connection and try again.'});document.head.append(s)})}
+async function pdf(k,x){await lib();const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),c=by('customers',x.customerId)||{},q=k==='quotes';let y=20;
+ const W=(s,sz,b)=>{D.setFont('helvetica',b?'bold':'normal');D.setFontSize(sz)};
+ const T=(s,X,Y,sz=10,b=0,r=0,col='#10183a')=>{s=String(s);if(!s)return;W(s,sz,b);D.setTextColor(col);if(/^[\x20-\x7e\xa0-\xff]*$/.test(s))return D.text(s,X,Y,r?{align:'right'}:{});
+  const cv=document.createElement('canvas'),g=cv.getContext('2d'),f=`${b?'600 ':''}${sz*8}px Arial,sans-serif`;g.font=f;const w=Math.ceil(g.measureText(s).width)+4;cv.width=w;cv.height=sz*12;g.font=f;g.fillStyle=col;g.fillText(s,0,sz*9);const u=.3528/8;D.addImage(cv.toDataURL('image/png'),'PNG',r?X-w*u:X,Y-sz*9*u,w*u,sz*12*u)};
+ const wrap=(s,w,sz=10)=>{W('',sz,0);return String(s||'').split('\n').flatMap(l=>D.splitTextToSize(l,w))};
+ const block=(s,X,w,sz,r)=>{for(const l of wrap(s,w,sz)){if(y>280){D.addPage();y=20}T(l,X,y,sz,0,r,'#525b80');y+=sz*.48}};
+ D.setFillColor('#1d3fbf');D.rect(0,0,210,6,'F');T(biz.name||'',18,y,17,1);T(q?'Quote':x.gst?'Tax invoice':'Invoice',192,y,17,1,1,'#1d3fbf');y+=7;
+ block([biz.abn&&'ABN '+biz.abn,biz.address,biz.phone,biz.email].filter(Boolean).join('\n'),18,100,10);const y1=y;y=27;
+ for(const l of [no(k,x),'Date '+fl(x.date),(q?'Valid until ':'Due ')+fl(x.due)]){T(l,192,y,10,0,1,'#525b80');y+=5}
+ y=Math.max(y,y1)+9;T('To',18,y,10,0,0,'#525b80');y+=5.5;T(cust(x),18,y,12,1);y+=5.5;block([c.address,c.email].filter(Boolean).join('\n'),18,110,10);y+=8;
+ const hd=()=>{T('Item',18,y,10,1);T('Qty',128,y,10,1,1);T('Price',160,y,10,1,1);T('Amount',192,y,10,1,1);D.setDrawColor('#10183a');D.line(18,y+2.5,192,y+2.5);y+=8.5};hd();
+ for(const l of x.lines){const a=wrap(l.d,92);if(y+a.length*5>270){D.addPage();y=20;hd()}T(l.q,128,y,10,0,1);T($m(l.p),160,y,10,0,1);T($m(la(l)),192,y,10,0,1);for(const s of a){T(s,18,y);y+=5}y+=3}
+ if(y>235){D.addPage();y=20}D.line(110,y-1,192,y-1);y+=5;const kv=(a,b,h)=>{T(a,110,y,h?12:10,h);T(b,192,y,h?12:10,h,1);y+=7};
+ if(x.gst){kv('Subtotal before GST',$m(tot(x)-tax(x)));kv('GST',$m(tax(x)))}kv('Total'+(x.gst?' including GST':''),$m(tot(x)),1);if(paid(x)){kv('Paid',$m(paid(x)));kv('Amount due',$m(bal(x)),1)}
+ y+=6;if(x.notes){block(x.notes,18,174,10);y+=5}if(!q&&bal(x)>0&&biz.pay){T('How to pay',18,y,11,1);y+=5.5;block(biz.pay,18,174,10)}
+ if(x.void)T('VOID',18,285,14,1,0,'#c8281f');
+ await file(no(k,x)+'.pdf',D.output('blob'))}
+async function file(n,data){if(!dls)throw{say:'Saving files isn’t available here. Open the app in Claude on a computer or in your browser.'};try{await dls.save({filename:n,data});toast(n+' saved')}catch(e){if(e?.code==='declined')return;throw{say:'The file couldn’t be saved here. Try again, or open the app on a computer.'}}}
+const csv=R=>'\ufeff'+R.map(r=>r.map(v=>{v=String(v??'');if(/^[=+@\t]|^-(?![\d.]+$)/.test(v))v="'"+v;return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+function parse(t){const R=[];let r=[],v='',q=0;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+=c;i++}else q=0}else v+=c}else if(c==='"')q=1;else if(c===','){r.push(v);v=''}else if(c==='\n'){r.push(v.replace(/\r$/,''));R.push(r);r=[];v=''}else v+=c}if(v||r.length){r.push(v);R.push(r)}return R.filter(x=>x.some(y=>y.trim()))}
+async function many(items,label){let n=0;for(const[k,i,d]of items){let w=1500;for(;;){try{await put(k,i,d);break}catch(e){if(e?.code!=='resource_exhausted'||w>20000)throw e;await new Promise(r=>setTimeout(r,w));w*=2}}n++;if(n%10===0)note(`${label}: ${n} of ${items.length}`)}note('');return n}
+async function importCsv(f){const R=parse(await f.text()),H=(R.shift()||[]).map(h=>h.toLowerCase().replace(/[^a-z0-9]/g,'')),ix=(...n)=>n.map(a=>H.indexOf(a)).find(i=>i>=0)??-1;
+ const nm=ix('contactname','name','customername','clientname'),em=ix('emailaddress','email'),mo=ix('mobilenumber','mobile'),ph=ix('phonenumber','phone','telephone'),ad=ix('address','streetaddress');if(nm<0)bad('That file has no contact name column. Export contacts from Xero as CSV and try again.');
+ const has=new Set(S.customers.map(c=>c.name.toLowerCase())),g=(r,i)=>i<0?'':(r[i]||'').trim().replace(/^'/,'');const L=[];let up=0;
+ for(const r of R){const n=g(r,nm);if(!n)continue;const o=S.customers.find(c=>c.name.toLowerCase()===n.toLowerCase());if(o){const z=p=>[p+'addressline1',p+'addressline2',p+'city',p+'region',p+'postalcode'].map(h=>g(r,H.indexOf(h))).filter(Boolean).join(', '),N={email:g(r,em),phone:g(r,mo)||g(r,ph),address:g(r,ad)||z('sa')||z('po')},P={};for(const q in N)if(N[q]&&!o[q])P[q]=N[q];if(Object.keys(P).length){L.push(['customers',o.id,{...strip(o),...P}]);up++}continue}if(has.has(n.toLowerCase()))continue;has.add(n.toLowerCase());const a=pre=>[pre+'addressline1',pre+'addressline2',pre+'city',pre+'region',pre+'postalcode'].map(h=>g(r,H.indexOf(h))).filter(Boolean).join(', ');L.push(['customers',newId('customers'),{name:n,email:g(r,em),phone:g(r,mo)||g(r,ph),address:g(r,ad)||a('sa')||a('po'),notes:''}])}
+ const n=await many(L,'Saving clients');toast(`${n-up} added, ${up} filled in`)}
+async function restore(f){let B;try{B=JSON.parse(await f.text())}catch{bad('That isn’t a backup file from this app.')}if(B?.app!=='laundry-cleaning')bad('That isn’t a backup file from this app.');const L=[];for(const k of KS)for(const x of B[k]||[])if(x&&x.id&&!by(k,x.id))L.push([k,x.id,strip(x)]);if(!biz.name&&B.business?.name)L.push(['settings','business',B.business]);const n=await many(L,'Restoring');toast(n?`${n} record${n===1?'':'s'} restored`:'Nothing was missing')}
+
+/* ---------- Xero ---------- */
+const XE={needs_reauth:'Xero needs you to sign in again. Reconnect it in Claude’s settings, under Connectors, then try again.',server_not_connected:'Xero isn’t connected to your Claude account. Connect it in Claude’s settings, under Connectors, then try again.',selection_required:'Choose which Xero connection to use, then try again.',not_in_manifest:'This app isn’t allowed to read Xero yet. Try again and choose Allow.',approval_required:'Reading Xero needs your OK. Try again and choose Allow.',blocked_by_policy:'Xero isn’t available to this app on your account.',server_unavailable:'Xero isn’t answering right now. Try again in a few minutes.'};
+async function xcall(m,t,i){for(let n=0;;n++)try{const q=await m.callTool('Xero',t,i);let p=q?.payload??q?.structuredContent??q?.content?.find(c=>c.type==='text')?.text;if(typeof p==='string')p=JSON.parse(p);return p}catch(e){if(e?.retryable&&n<1){await new Promise(z=>setTimeout(z,e.retryAfterMs||1500));continue}console.error(e);throw{say:XE[e?.code]||'Xero couldn’t be read. Nothing was changed. Try again in a minute.'}}}
+function fromX(i,cid,cn){const ls=(i.line_items||[]).map(l=>{const q=Number(l.quantity)||0,amt=l.line_amount_gross!=null?cents(l.line_amount_gross):l.line_amount_net!=null?cents(l.line_amount_net)+cents(l.line_tax_amount):0;return{d:l.description||l.item_name||'Item',q,p:q?Math.round(amt/q):amt,amt}});
+ const T=cents(i.amount_total),d=T-ls.reduce((s,l)=>s+l.amt,0);if(d)if(ls.length&&Math.abs(d)<=ls.length)ls[ls.length-1].amt+=d;else ls.push({d:'Adjustment',q:1,p:d,amt:d});
+ const n=/^INV-(\d+)$/.exec(i.invoice_number||''),P=[],pd=i.fully_paid_on_date||i.invoice_date;if(cents(i.amount_paid)>0)P.push({amount:cents(i.amount_paid),date:pd,method:'Paid in Xero'});if(cents(i.amount_credited)>0)P.push({amount:cents(i.amount_credited),date:pd,method:'Credit note',credit:true});
+ const tx=cents(i.amount_tax);return{customerId:cid,customerName:cn,date:i.invoice_date,due:i.due_date||i.invoice_date,number:n?+n[1]:0,xno:i.invoice_number||'Xero invoice',lines:ls,notes:i.reference||'',gst:tx>0,tax:tx,payments:P,jobId:'',quoteId:'',created:Date.now(),xs:[i.amount_total,i.amount_paid,i.amount_credited,i.amount_tax,i.invoice_date,i.due_date,i.contact?.contact_id,i.line_items?.length].join('|')}}
+async function xero(){const m=await window.claude.use('mcp');if(!m)bad('Xero can’t be reached from here. Open the app in Claude while signed in, then try again.');
+ note('Asking Xero for your records…');const O=(await xcall(m,'get_connected_organisations',{})).organisations||[];const org=O.find(o=>o.organisation_id===biz.xeroOrg)||(O.length===1?O[0]:null);
+ if(!org)bad(O.length?'You have more than one business in Xero. Keep only this one connected, then try again.':'No Xero business is connected.');const oid=org.organisation_id;
+ const n=new Date(),from=(n.getMonth()>=6?n.getFullYear():n.getFullYear()-1)-3+'-07-01',I=new Map();let want=0;
+ for(let p=1,last=1;p<=last;p++){const g=await xcall(m,'get_invoices',{organisation_id:oid,issued_date_start:from,include_line_items:true,page:p});last=g.total_page_count||1;want=g.total_item_count??0;for(const i of g.invoices||[])I.set(i.invoice_id,i);note(`Reading invoices from Xero: ${I.size} of ${want}`)}
+ if(I.size!==want)bad('Xero changed while it was being read. Nothing was saved. Try again.');
+ if([...I.values()].some(i=>i.currency_code&&i.currency_code!=='AUD'))bad('Some Xero invoices aren’t in Australian dollars, which this app can’t hold. Nothing was saved.');
+ const C=new Map([...I.values()].filter(i=>i.contact).map(i=>[i.contact.contact_id,i.contact.name])),ids=[...C.keys()],E={};
+ note('Reading clients from Xero…');for(let a=0;a<ids.length;a+=40)for(const c of (await xcall(m,'get_contacts',{organisation_id:oid,contact_ids:ids.slice(a,a+40)})).contacts||[])E[c.contact_id]=c.email||'';
+ const L=[],M={};let nc=0,ni=0,nu=0,kept=0;const nn=new Set();
+ for(const[x,nm]of C){const o=by('customers','x-'+x)||S.customers.find(c=>c.name.toLowerCase().trim()===nm.toLowerCase().trim());M[x]=o?o.id:'x-'+x;if(!o){nc++;L.push(['customers','x-'+x,{name:nm,email:E[x]||'',phone:'',address:'',notes:''}])}else if(!o.email&&E[x])L.push(['customers',o.id,{...strip(o),email:E[x]}])}
+ for(const[x,i]of I){const id='x-'+x,o=by('invoices',id),v=fromX(i,M[i.contact?.contact_id]||'',i.contact?.name||'');if(!o){ni++;L.push(['invoices',id,v])}else if(o.xs!==v.xs||o.void&&!o.edited){if(o.edited)kept++;else{nu++;L.push(['invoices',id,{...v,created:o.created}])}}}
+ for(const o of S.invoices)if(o.xs&&!o.edited&&!o.void&&o.date>=from&&!I.has(o.id.slice(2))){nu++;L.push(['invoices',o.id,{...strip(o),void:true}])}
+ await many(L,'Saving to your app');
+ const inf=biz.name&&biz.abn?{}:await xcall(m,'get_organisation_info',{organisation_id:oid}).catch(()=>({})),ab=String(inf.company_registration_number||'').replace(/\D/g,'');
+ await put('settings','business',{gst:true,terms:7,...biz,name:biz.name||inf.name||'',abn:biz.abn||(ab.length===11?ab.replace(/(..)(...)(...)(...)/,'$1 $2 $3 $4'):''),xeroOrg:oid,xeroAt:Date.now()});
+ toast(`From Xero: ${nc} new clients, ${ni} new invoices, ${nu} updated${kept?`, ${kept} left as you changed them`:''}`)}
+
+/* ---------- actions ---------- */
+function close(){ed=vw=null;$('dlg').close()}
+const A={
+ nav:b=>{if(location.hash.slice(1)===b.dataset.k)go(b.dataset.k);else location.hash=b.dataset.k},
+ sub:b=>{V.sub=b.dataset.k;V.q='';draw()},gosetup:()=>{location.hash='setup'},
+ biz:()=>start('biz',biz.name?biz:null),close,
+ edit:b=>{const x=by(b.dataset.k,b.dataset.id);x&&start(b.dataset.k,x)},view:b=>{vw={k:b.dataset.k,id:b.dataset.id};ed=null;view()},
+ for:b=>{const c=by('customers',ed.id);start(b.dataset.k,null,{customerId:ed.id,...(b.dataset.k==='jobs'?{address:c?.address||''}:{})})},
+ ladd:()=>{(ed.d.lines=ed.d.lines||[]).push({d:'',q:'1',p:''});form();$('l'+(ed.d.lines.length-1)+'d').focus()},lx:b=>{ed.d.lines.splice(+b.dataset.i,1);form()},
+ async next(b){const j=by('jobs',b.dataset.id),n=next(j);if(!n)return;const was=j.stage;await upd('jobs',j.id,{stage:n[0]});let made;if(n[0]==='done')made=await again({...j,stage:'done'});toast(`${cust(j)}: ${n[1].toLowerCase()}`+(made?'. Next visit booked':''),async()=>{await upd('jobs',j.id,{stage:was});if(made)await del('jobs',made)})},
+ jobinv(b){const j=by('jobs',b.dataset.id);const l=toDraft('jobs',j).lines;start('invoices',null,{customerId:j.customerId,jobId:j.id,lines:l.length?l:[{d:(j.type==='cleaning'?'Cleaning, ':'Laundry, ')+fl(j.date),q:'1',p:''}]})},
+ qjob(){const q=by('quotes',vw.id);start('jobs',null,{customerId:q.customerId,quoteId:q.id,address:by('customers',q.customerId)?.address||'',lines:toDraft('quotes',q).lines})},
+ qinv(){const q=by('quotes',vw.id);start('invoices',null,{customerId:q.customerId,quoteId:q.id,notes:q.notes||biz.inote||'',lines:toDraft('quotes',q).lines})},
+ async qs(b){await upd('quotes',vw.id,{status:b.dataset.s})},
+ async void(b){const x=by('invoices',vw.id);if(!x.void&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again to void';return}await upd('invoices',x.id,{void:!x.void,...(x.xs?{edited:true}:{})});const j=x.jobId&&by('jobs',x.jobId);if(j)await upd('jobs',j.id,{invoiceId:x.void?x.id:''})},
+ async pay(){const x=by('invoices',vw.id),a=cents($('p_a').value),d=$('p_d').value;if(!(a>0))bad('Type the amount you received.');if(a>bal(x))bad('That’s more than the '+$m(bal(x))+' still owed.');if(!d)bad('Choose the payment date.');await upd('invoices',x.id,{...(x.xs?{edited:true}:{}),payments:[...(x.payments||[]),{amount:a,date:d,method:$('p_m').value}]});toast($m(a)+' recorded')},
+ async payx(b){const x=by('invoices',vw.id),was=x.payments;await upd('invoices',x.id,{...(x.xs?{edited:true}:{}),payments:was.filter((_,i)=>i!==+b.dataset.i)});toast('Payment removed',()=>upd('invoices',x.id,{payments:was}))},
+ xero,
+ pdf:()=>pdf(vw.k,by(vw.k,vw.id)),
+ async copy(){try{await navigator.clipboard.writeText(message(vw.k,by(vw.k,vw.id)));toast('Message copied')}catch{bad('Your browser blocked copying.')}},
+ async del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again to delete';return}const{k,id}=ed,x=by(k,id);await del(k,id);close();toast('Deleted',()=>put(k,id,strip(x)))},
+ async undo(){const u=undo;undo=null;try{$('toast').hidePopover()}catch{}if(u){await u();toast('Undone')}},
+ async starter(){const L=[['Wash, dry and fold','laundry','kg'],['Shirt, washed and ironed','laundry','item'],['Doona or blanket','laundry','item'],['Bed linen set','laundry','item'],['Pickup and delivery','laundry','visit'],['Regular house clean','cleaning','hour'],['Deep clean','cleaning','hour'],['End of lease clean','cleaning','visit'],['Office clean','cleaning','hour'],['Oven clean','cleaning','item']];await many(L.map(x=>['prices',newId('prices'),{name:x[0],type:x[1],unit:x[2],price:0}]),'Adding services');toast('Added. Now set your prices')},
+ async backup(){const o={app:'laundry-cleaning',saved:new Date().toISOString(),business:biz};for(const k of KS)o[k]=S[k];await file('laundry-backup-'+iso()+'.json',JSON.stringify(o))},
+ async csv(b){const k=b.dataset.k,s=(a,c)=>a.date<c.date?-1:1;let R;
+  if(k==='expenses')R=[['Date','Paid to','Category','Total','GST','Notes'],...[...S.expenses].sort(s).map(e=>[e.date,e.supplier,e.category,dol(e.amount),dol(e.gst||0),e.notes])];
+  else if(k==='payments')R=[['Date','Invoice','Client','Amount','Method'],...S.invoices.filter(x=>!x.void).flatMap(x=>(x.payments||[]).map(p=>({date:p.date,r:[p.date,no('invoices',x),cust(x),dol(p.amount),p.method]}))).sort(s).map(x=>x.r)];
+  else R=[['Invoice','Date','Due','Client','Total','GST','Paid','Owed','Status'],...[...S.invoices].sort(s).map(x=>[no(k,x),x.date,x.due,cust(x),dol(tot(x)),dol(tax(x)),dol(paid(x)),dol(bal(x)),inv(x)[0]])];
+  await file(k+'-'+iso()+'.csv',csv(R))}
+};
+let busy=false;
+async function run(f,b){if(busy)return;busy=true;const old=b&&b.disabled;if(b)b.disabled=true;try{return await f()}catch(e){if(!e?.say&&!e?.code)console.error(e);const m=why(e);if($('dlg').open&&$('err'))$('err').textContent=m;else toast(m);note('')}finally{busy=false;if(b)b.disabled=old}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='nav'||a==='close')return A[a](b);if(!ready)return toast('Your records are still opening.');run(()=>a.startsWith('new:')?start(a.slice(4)):A[a](b),b)});
+$('dl').addEventListener('submit',e=>{e.preventDefault();if(!ed)return;$('err').textContent='';const k=ed.k,isNew=ed.isNew,id=ed.id;run(async()=>{const m=await save();if(isNew&&(k==='invoices'||k==='quotes')){ed=null;vw={k,id};if(by(k,id))view();else close()}else close();toast(m)},$('save'))});
+$('dlg').addEventListener('cancel',e=>{if(busy)e.preventDefault();else ed=vw=null});
+$('dl').addEventListener('input',e=>{if(!ed)return;const t=e.target,f=t.dataset.f;if(t.dataset.l!=null){ed.d.lines[+t.dataset.l][t.dataset.p]=t.value;if(t.dataset.p!=='d')delete ed.d.lines[+t.dataset.l].amt;$('lt').textContent=$m(lsum()||0);return}
+ if(!f)return;ed.d[f]=t.type==='checkbox'?t.checked:t.value;
+ if(ed.k==='expenses'){if(f==='gst')ed.gt=1;else if((f==='amount'||f==='category')&&!ed.gt){const g=gstOn()&&CATS.find(c=>c[0]===ed.d.category)?.[1];ed.d.gst=g?dol(g11(cents(ed.d.amount)||0)):'0.00';$('e_gst').value=ed.d.gst}}});
+$('dl').addEventListener('change',e=>{if(!ed)return;const t=e.target;
+ if(t.id==='pick'){const p=by('prices',t.value);if(p){ed.d.lines=(ed.d.lines||[]).filter(l=>l.d||l.p);ed.d.lines.push({d:p.name+(['item','visit'].includes(p.unit)?'':' (per '+p.unit+')'),q:'1',p:dol(p.price)});form();$('l'+(ed.d.lines.length-1)+'q').select()}}
+ if(t.dataset.f==='customerId'){const c=by('customers',t.value);if(ed.k==='jobs'&&c)ed.d.address=c.address||'';form()}
+ if(t.dataset.f==='type'&&ed.k==='jobs'){form()}
+ if(t.dataset.f==='date'&&ed.k==='invoices'&&ed.isNew&&t.value){ed.d.due=add(t.value,+(biz.terms??7));$('e_due').value=ed.d.due}});
+$('main').addEventListener('input',e=>{if(e.target.id==='q'){V.q=e.target.value;list()}});
+$('main').addEventListener('change',e=>{const t=e.target,m={fpay:'pay',ftype:'type',fshow:'show',per:'per',basis:'basis'}[t.id];if(m){V[m]=t.value;draw()}
+ if((t.id==='csvin'||t.id==='bakin')&&t.files[0]){const f=t.files[0],r=t.id==='csvin'?importCsv:restore;t.value='';run(()=>r(f))}});
+addEventListener('hashchange',()=>go(location.hash.slice(1)||'jobs'));
+
+/* ---------- start ---------- */
+async function boot(was){
+ if(was?.V)V={...V,...was.V};if(!NAV.some(n=>n[0]===V.v))V.v='jobs';if(!['open','uninv','done','cancelled','all'].includes(V.show))V.show='open';if(NAV.some(n=>n[0]===location.hash.slice(1)))V.v=location.hash.slice(1);draw();
+ window.claude?.hot?.snapshot(()=>({V,ed,vw}));
+ const C=window.claude;let t=setTimeout(()=>note('Your records are taking a while to open. Check your connection; this page will keep trying.'),10000);
+ const fail=m=>{clearTimeout(t);note(m)};
+ if(!C?.use)return fail('Open this app from claude.ai, signed in, to see and save your records.');
+ C.use('downloads').then(d=>dls=d).catch(()=>{});
+ C.use('user').then(async u=>{const w=u&&await u.can?.('data.write');if(w===false){canWrite=false;fail('You don’t have access to these records. Ask the owner to share the app with you as an Editor.')}}).catch(()=>{});
+ db=await C.use('db').catch(()=>null);if(!db)return fail('Sign in to Claude and open this app again to see your records.');
+ let paint=0;const mark=(k,snap)=>{if(!snap.metadata?.fromCache)got[k]=1;
+  if(!ready&&KS.concat('biz').every(x=>got[x])){ready=true;clearTimeout(t);if(canWrite)note('');draw();if(was?.ed){ed=was.ed;form()}else if(was?.vw&&by(was.vw.k,was.vw.id)){vw=was.vw;view()}was=null}
+  else if(ready&&!paint)paint=requestAnimationFrame(()=>{paint=0;draw();if(vw&&!(document.activeElement?.id||'').startsWith('p_'))view()})};
+ const err=e=>fail(e?.code==='revoked'?'This app lost its connection to your records. Close it and open it again.':'Your records couldn’t be opened. Close the app and open it again.');
+ for(const k of KS)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));mark(k,s)},err);
+ db.doc('settings/business').onSnapshot(s=>{biz=s.exists?s.data():{};mark('biz',s)},err);
+}
+const h=window.claude?.hot;h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script></body></html>
